@@ -33,6 +33,18 @@ func ParseExamHTML(reader io.Reader) ([]models.QuestionData, error) {
 			},
 		)
 
+		// Extract the answer without community voting text.
+		answer := strings.TrimSpace(
+			body.Find(".question-answer strong.ml-1").First().Text(),
+		)
+
+		// Preserve image-based answers for simulation questions.
+		if answer == "" {
+			if img, exists := body.Find(".question-answer img").First().Attr("src"); exists {
+				answer = img
+			}
+		}
+
 		var images []string
 		body.Find("p.card-text img").Each(
 			func(j int, img *goquery.Selection) {
@@ -47,7 +59,7 @@ func ParseExamHTML(reader io.Reader) ([]models.QuestionData, error) {
 			Header:       questionText,
 			Content:      strings.Join(images, "\n"),
 			Questions:    choices,
-			Answer:       strings.TrimSpace(body.Find(".question-answer").Text()),
+			Answer:       answer,
 			QuestionLink: questionID,
 		})
 	})
