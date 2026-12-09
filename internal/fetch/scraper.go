@@ -74,9 +74,13 @@ func getDataFromLink(link string) *models.QuestionData {
 	}
 }
 
-var counter int = 0 //start counter at 1
+
 func getJSONFromLink(link string) []*models.QuestionData {
 	initialResp := FetchURL(link, *client)
+	if len(initialResp) == 0 {
+    log.Printf("No GitHub API response received for %s", link)
+    return nil
+}
 
 	var githubResp map[string]any
 	err := json.Unmarshal(initialResp, &githubResp)
@@ -92,6 +96,10 @@ func getJSONFromLink(link string) []*models.QuestionData {
 	}
 
 	jsonResp := FetchURL(downloadURL, *client)
+	if len(jsonResp) == 0 {
+    log.Printf("No question data received from %s", downloadURL)
+    return nil
+}
 
 	var content models.JSONResponse
 	err = json.Unmarshal(jsonResp, &content)
@@ -109,7 +117,7 @@ func getJSONFromLink(link string) []*models.QuestionData {
 		return nil
 	}
 
-	for _, q := range content.PageProps.Questions {
+for questionIndex, q := range content.PageProps.Questions {
 		var comments string
 		for _, discussion := range q.Discussion {
 			comments += fmt.Sprintf("[%s] %s\n", discussion.Poster, discussion.Content)
@@ -126,10 +134,9 @@ func getJSONFromLink(link string) []*models.QuestionData {
 		}
 
 		name := utils.GetNameFromLink(link)
-		counter++
 
-		questions = append(questions, &models.QuestionData{
-			Title:        "Examtopics " + strings.ReplaceAll(name, ".json?ref=main", "") + " question #" + strconv.Itoa(counter),
+			questions = append(questions, &models.QuestionData{
+    		Title: "Examtopics " + strings.ReplaceAll(name, ".json?ref=main", "") + " question #" + strconv.Itoa(questionIndex+1),
 			Header:       q.QuestionText,
 			Content:      strings.Join(q.QuestionImages, "\n"),
 			Questions:    []string{choicesHeader},
